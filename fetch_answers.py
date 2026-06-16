@@ -106,16 +106,37 @@ def parse_splash(data):
     }
 
 
-def main():
+PARSERS = {
+    "classic": parse_classic,
+    "quote": parse_quote,
+    "ability": parse_ability,
+    "emoji": parse_emoji,
+    "splash": parse_splash,
+}
+
+
+def build_today_data(region: str) -> dict:
     cache = fetch_cache_data()
 
-    classic = get_mode_data(cache, "classic", "europe")
+    result = {}
 
-    if not classic:
-        print("No data found")
-        return
+    for mode, parser in PARSERS.items():
+        raw_data = get_mode_data(cache, mode, region)
 
-    print(parse_classic(classic))
+        if raw_data:
+            result[mode] = parser(raw_data)
+
+    return result
+
+
+def main():
+    data = build_today_data("europe")
+
+    for mode, values in data.items():
+        champion = values.get("champion")
+        game = values.get("game")
+
+        print(f"{mode}: {champion} ({game})")
 
 
 if __name__ == "__main__":
