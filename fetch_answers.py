@@ -9,7 +9,9 @@ from Crypto.Hash import MD5
 import requests
 
 CACHE_URL = "https://cache.loldle.net/cache.json"
+
 OUTER_KEY = "D5XCtTOObw"
+INNER_KEY = "QhDZJfngdx"
 
 
 def decrypt_aes_base64(encoded_text: str, password: str) -> str:
@@ -34,7 +36,7 @@ def decrypt_aes_base64(encoded_text: str, password: str) -> str:
     return decrypted[:-decrypted[-1]].decode("utf-8")
 
 
-def fetch_cache_data():
+def fetch_cache_data() -> dict:
     url = f"{CACHE_URL}?_={int(time.time() * 1000)}"
 
     response = requests.get(url, timeout=20)
@@ -48,11 +50,36 @@ def fetch_cache_data():
     )
 
 
+def get_mode_data(cache: dict, mode: str, region: str) -> dict | None:
+    key = f"{mode}_answerEncrypted_{region}"
+
+    if key not in cache:
+        return None
+
+    try:
+        return json.loads(
+            decrypt_aes_base64(
+                cache[key],
+                INNER_KEY
+            )
+        )
+    except Exception:
+        return None
+
+
 def main():
     cache = fetch_cache_data()
 
-    print("Cache loaded successfully")
-    print(f"Available keys: {len(cache)}")
+    classic = get_mode_data(
+        cache,
+        "classic",
+        "europe"
+    )
+
+    if classic:
+        print(json.dumps(classic, indent=2, ensure_ascii=False))
+    else:
+        print("No data found")
 
 
 if __name__ == "__main__":
