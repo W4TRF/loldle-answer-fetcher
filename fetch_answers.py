@@ -67,19 +67,55 @@ def get_mode_data(cache: dict, mode: str, region: str) -> dict | None:
         return None
 
 
+def parse_classic(data):
+    return {
+        "champion": data.get("champion_name"),
+        "game": data.get("game_numero")
+    }
+
+
+def parse_quote(data):
+    return {
+        "champion": data.get("champion_name"),
+        "game": data.get("game_numero"),
+        "quote": data.get("question")
+    }
+
+
+def parse_ability(data):
+    return {
+        "champion": data.get("champion_name"),
+        "game": data.get("game_numero"),
+        "key": data.get("ability_letter")
+    }
+
+
+def parse_emoji(data):
+    return {
+        "champion": data.get("champion_name"),
+        "game": data.get("game_numero"),
+        "emojis": data.get("emojis")
+    }
+
+
+def parse_splash(data):
+    return {
+        "champion": data.get("champion_name"),
+        "game": data.get("game_numero"),
+        "skin": data.get("splash_name")
+    }
+
+
 def main():
     cache = fetch_cache_data()
 
-    classic = get_mode_data(
-        cache,
-        "classic",
-        "europe"
-    )
+    classic = get_mode_data(cache, "classic", "europe")
 
-    if classic:
-        print(json.dumps(classic, indent=2, ensure_ascii=False))
-    else:
+    if not classic:
         print("No data found")
+        return
+
+    print(parse_classic(classic))
 
 
 if __name__ == "__main__":
