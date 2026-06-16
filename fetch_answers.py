@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import argparse
 import base64
 import json
 import time
@@ -115,28 +116,70 @@ PARSERS = {
 }
 
 
-def build_today_data(region: str) -> dict:
+def build_today_data(regions: list[str]) -> dict:
     cache = fetch_cache_data()
 
     result = {}
 
-    for mode, parser in PARSERS.items():
-        raw_data = get_mode_data(cache, mode, region)
+    for region in regions:
+        result[region] = {}
 
-        if raw_data:
-            result[mode] = parser(raw_data)
+        for mode, parser in PARSERS.items():
+            raw_data = get_mode_data(cache, mode, region)
+
+            if raw_data:
+                result[region][mode] = parser(raw_data)
 
     return result
 
 
+def print_text_output(data: dict):
+    for region, modes in data.items():
+        print(region.upper())
+
+        for mode, values in modes.items():
+            champion = values.get("champion")
+            game = values.get("game")
+
+            print(f"{mode}: {champion} ({game})")
+
+        print()
+
+
 def main():
-    data = build_today_data("europe")
+    parser = argparse.ArgumentParser()
 
-    for mode, values in data.items():
-        champion = values.get("champion")
-        game = values.get("game")
+    parser.add_argument(
+        "--region",
+        choices=["america", "europe", "both"],
+        default="both"
+    )
 
-        print(f"{mode}: {champion} ({game})")
+    parser.add_argument(
+        "--json",
+        action="store_true"
+    )
+
+    args = parser.parse_args()
+
+    regions = (
+        ["america", "europe"]
+        if args.region == "both"
+        else [args.region]
+    )
+
+    data = build_today_data(regions)
+
+    if args.json:
+        print(
+            json.dumps(
+                data,
+                indent=2,
+                ensure_ascii=False
+            )
+        )
+    else:
+        print_text_output(data)
 
 
 if __name__ == "__main__":
