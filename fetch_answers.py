@@ -3,6 +3,7 @@
 import argparse
 import base64
 import json
+import sys
 import time
 
 from Crypto.Cipher import AES
@@ -79,7 +80,8 @@ def parse_quote(data):
     return {
         "champion": data.get("champion_name"),
         "game": data.get("game_numero"),
-        "quote": data.get("question")
+        "quote": data.get("question"),
+        "audio": data.get("audio_url")
     }
 
 
@@ -87,7 +89,8 @@ def parse_ability(data):
     return {
         "champion": data.get("champion_name"),
         "game": data.get("game_numero"),
-        "key": data.get("ability_letter")
+        "key": data.get("ability_letter"),
+        "image": data.get("ability_img_url")
     }
 
 
@@ -95,7 +98,8 @@ def parse_emoji(data):
     return {
         "champion": data.get("champion_name"),
         "game": data.get("game_numero"),
-        "emojis": data.get("emojis")
+        "emojis": data.get("emojis"),
+        "title": data.get("title")
     }
 
 
@@ -103,7 +107,8 @@ def parse_splash(data):
     return {
         "champion": data.get("champion_name"),
         "game": data.get("game_numero"),
-        "skin": data.get("splash_name")
+        "skin": data.get("splash_name"),
+        "image": data.get("splash_img_url")
     }
 
 
@@ -160,6 +165,10 @@ def main():
         action="store_true"
     )
 
+    parser.add_argument(
+        "--output"
+    )
+
     args = parser.parse_args()
 
     regions = (
@@ -168,16 +177,34 @@ def main():
         else [args.region]
     )
 
-    data = build_today_data(regions)
+    try:
+        data = build_today_data(regions)
+
+    except requests.RequestException as e:
+        print(
+            f"Network error: {e}",
+            file=sys.stderr
+        )
+        sys.exit(1)
+
+    json_data = json.dumps(
+        data,
+        ensure_ascii=False,
+        indent=2
+    )
+
+    if args.output:
+        with open(
+            args.output,
+            "w",
+            encoding="utf-8"
+        ) as f:
+            f.write(json_data)
+
+        return
 
     if args.json:
-        print(
-            json.dumps(
-                data,
-                indent=2,
-                ensure_ascii=False
-            )
-        )
+        print(json_data)
     else:
         print_text_output(data)
 
